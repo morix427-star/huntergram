@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#252d37">
+<title>HunterGram</title>
+<style>
+  :root {
+    --bg:#252d37; --bg2:#12161d; --card:#262e39; --card2:#2d3641; --search:#343d49;
+    --accent:#4a9be8; --accent2:#6cb2f2; --muted:#9aa5b1; --text:#fff; --ico:#1e4d73;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:#0b0e13; color:var(--text);
+    font-family:"Google Sans","Product Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  svg { display:block; fill:currentColor; }
+  #app { max-width:480px; margin:0 auto; height:100%; position:relative; overflow:hidden; background:var(--bg); }
+
+  /* экраны */
+  .screen { position:absolute; inset:0; overflow-y:auto; padding:0 16px 130px; display:none; }
+  .screen.active { display:block; }
+  #s-chats { background:var(--bg); }
+  #s-profile { background:var(--bg2); }
+  #s-settings { background:var(--bg2); }
+
+  /* гирлянда */
+  .lights { position:absolute; top:6px; left:0; right:0; height:36px; pointer-events:none; z-index:5; }
+  .lights svg { width:100%; height:100%; }
+  @keyframes tw { 0%,100%{opacity:1} 50%{opacity:.45} }
+  .lights circle { animation:tw 2.4s infinite; }
+  .lights circle:nth-child(2n) { animation-delay:.6s; } .lights circle:nth-child(3n) { animation-delay:1.2s; }
+
+  /* шапка чатов */
+  .head { display:flex; align-items:center; justify-content:space-between; padding:46px 0 14px; }
+  .head h1 { margin:0; font-size:34px; font-weight:500; color:var(--accent2); display:flex; align-items:center; gap:10px; letter-spacing:.2px; }
+  .head h1 svg { width:26px; height:26px; color:var(--accent); }
+  .head .acts { display:flex; align-items:center; gap:22px; }
+  .head .acts svg { width:30px; height:30px; color:#fff; }
+  .search { display:flex; align-items:center; gap:22px; background:var(--search); border-radius:30px; padding:0 24px; height:60px; margin-bottom:12px; }
+  .search svg { width:26px; height:26px; color:var(--muted); flex:none; }
+  .search input { flex:1; background:none; border:0; outline:0; color:#fff; font-size:21px; font-family:inherit; }
+  .search input::placeholder { color:var(--muted); }
+
+  /* чаты */
+  .chat { display:flex; align-items:center; gap:16px; padding:11px 0; cursor:pointer; }
+  .ava { width:78px; height:78px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+    font-size:34px; font-weight:500; color:#fff; background:linear-gradient(#6aaaf3,#3f7fd0); overflow:hidden; }
+  .ava.tg { background:#4a9be8; } .ava.tg svg { width:44px; height:44px; }
+  .ava.cat { background:radial-gradient(circle at 40% 55%,#8a7355 0 22%,#5d4d3a 23% 40%,#9b9488 41%); }
+  .body { flex:1; min-width:0; }
+  .title { font-size:25px; display:flex; align-items:center; gap:8px; line-height:1.15; }
+  .vf { width:26px; height:26px; color:var(--accent2); flex:none; }
+  .last { font-size:23px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:6px; }
+  .last.blue { color:var(--accent2); } .last.photo { padding-left:36px; }
+  .meta { text-align:right; align-self:stretch; display:flex; flex-direction:column; justify-content:space-between; padding:6px 0; }
+  .meta .t { font-size:19px; color:var(--muted); } .meta .t.blue { color:var(--accent); font-weight:600; }
+  .badge { background:#bfe0fb; color:#0f2a40; border-radius:20px; min-width:50px; padding:6px 14px; font-size:22px; text-align:center; align-self:flex-end; }
+
+  .fab-cam { position:fixed; bottom:200px; right:calc(50% - 200px + 14px); width:60px; height:60px; border-radius:50%; background:#1e2630;
+    display:flex; align-items:center; justify-content:center; z-index:6; border:0; color:#fff; }
+  .fab-cam svg { width:30px; height:30px; }
+  .fab { position:fixed; bottom:104px; right:calc(50% - 200px + 4px); width:76px; height:76px; border-radius:26px; border-radius:50%; background:var(--accent);
+    display:flex; align-items:center; justify-content:center; z-index:6; border:0; color:#0f2236; box-shadow:0 6px 18px #0007; }
+  .fab svg { width:38px; height:38px; }
+
+  /* профиль */
+  .round-btn { position:absolute; top:48px; width:70px; height:70px; border-radius:50%; background:#272f3a; border:0; color:#fff;
+    display:flex; align-items:center; justify-content:center; z-index:3; }
+  .round-btn svg { width:30px; height:30px; }
+  .banner { margin-top:106px; height:130px; border-radius:30px; background:linear-gradient(110deg,#566f85,#33424f); display:flex; align-items:flex-end; justify-content:flex-end; padding:14px; }
+  .banner span { background:#1a212bcc; padding:10px 18px; border-radius:20px; font-size:19px; }
+  .who { display:flex; align-items:center; gap:22px; margin:6px 0 20px 14px; position:relative; }
+  .who .av { width:104px; height:104px; border-radius:50%; flex:none; margin-top:-30px; background:linear-gradient(#f393b1,#c4607c);
+    display:flex; align-items:center; justify-content:center; font-size:22px; box-shadow:0 0 0 0; }
+  .who .nm { font-size:28px; display:flex; align-items:center; gap:10px; margin-top:12px; }
+  .who .nm svg { width:24px; height:24px; color:var(--accent); }
+  .who .st { color:var(--muted); font-size:25px; margin-top:4px; }
+  .who .qr { position:absolute; right:6px; top:40px; width:40px; height:40px; border:3px solid #fff; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:600; }
+  .acts3 { display:flex; gap:12px; }
+  .acts3 button { flex:1; height:112px; background:var(--card); border:0; border-radius:30px; color:#fff; font-family:inherit; font-size:20px; font-weight:500;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+  .acts3 svg { width:44px; height:44px; }
+  .bal { width:max-content; margin:26px auto; background:var(--card); border-radius:24px; padding:8px 22px; font-size:22px; display:flex; align-items:center; gap:8px; }
+  .bal svg { width:26px; height:26px; }
+  .box { background:var(--card); border-radius:30px; padding:22px 24px; margin-bottom:22px; }
+  .box .ph { font-size:38px; } .box .lb { color:var(--muted); font-size:25px; margin-top:4px; }
+  .pv { display:flex; align-items:center; gap:36px; margin-top:44px; font-size:33px; }
+  .pv svg { width:34px; height:34px; color:var(--muted); } .pv .n { margin-left:auto; color:var(--accent); }
+  .seg { width:max-content; margin:6px auto 0; background:var(--card); border:2px solid #333c48; border-radius:40px; display:flex; padding:6px; }
+  .seg div { padding:12px 28px; border-radius:30px; font-size:26px; color:var(--muted); }
+  .seg div.on { background:#2f4258; color:var(--accent2); }
+  .empty { text-align:center; margin-top:56px; }
+  .empty h3 { font-size:40px; font-weight:500; margin:0 0 14px; } .empty p { color:var(--muted); font-size:27px; margin:0 20px; }
+  .addbtn { position:fixed; bottom:118px; left:50%; transform:translateX(-50%); background:var(--accent); border:3px solid #1d2530; outline:3px solid #2c3541; color:#0f2236;
+    border-radius:40px; padding:18px 44px; font-size:30px; display:flex; align-items:center; gap:18px; z-index:6; font-family:inherit; }
+  .addbtn svg { width:36px; height:36px; }
+
+  /* настройки */
+  .set-head { display:flex; align-items:center; justify-content:center; padding:56px 0 18px; font-size:34px; position:relative; }
+  .set-head .rb { position:absolute; top:46px; }
+  .group { background:var(--card); border-radius:30px; padding:8px 0; margin-bottom:20px; }
+  .item { display:flex; align-items:center; gap:30px; padding:16px 26px; cursor:pointer; }
+  .item .ic { width:60px; height:60px; border-radius:18px; background:var(--ico); display:flex; align-items:center; justify-content:center; flex:none; }
+  .item .ic svg { width:34px; height:34px; color:#fff; }
+  .item .ic.bare { background:none; } .item .ic.bare svg { width:56px; height:56px; color:var(--accent2); }
+  .item .t { font-size:29px; } .item .s { font-size:23px; color:var(--muted); margin-top:4px; }
+  .ver { text-align:center; color:var(--muted); font-size:25px; line-height:1.4; margin:36px 0; }
+
+  /* нижняя панель */
+  nav { position:absolute; bottom:22px; left:20px; right:20px; height:104px; background:#14181f; border-radius:56px; display:flex; align-items:center; padding:0 10px; z-index:10; }
+  nav button { flex:1; height:84px; background:none; border:0; color:var(--muted); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-family:inherit; font-size:24px; border-radius:44px; position:relative; }
+  nav button.on { color:#fff; font-weight:700; background:#1a1f27; }
+  nav button svg { width:46px; height:46px; }
+  nav button.on svg { color:#1f5a8c; }
+  nav .nb { position:absolute; top:2px; left:50%; margin-left:8px; width:36px; height:36px; border-radius:50%; background:var(--accent); color:#fff; font-size:22px; display:flex; align-items:center; justify-content:center; font-weight:500; }
+  nav .pa { width:46px; height:46px; border-radius:50%; background:linear-gradient(#f393b1,#c4607c); }
+  .home { position:absolute; bottom:6px; left:50%; transform:translateX(-50%); width:36%; height:6px; background:#c5c9ce; border-radius:4px; z-index:11; opacity:.8; }
+
+  /* переписка */
+  #chatview { position:absolute; inset:0; background:var(--bg); display:none; flex-direction:column; z-index:20; }
+  #chatview.open { display:flex; }
+  #chatview header { display:flex; align-items:center; gap:16px; padding:46px 16px 14px; background:#2a323d; }
+  #chatview header .b { background:none; border:0; color:#fff; font-size:44px; line-height:1; padding:0 8px; }
+  #chatview header .ava { width:56px; height:56px; font-size:22px; }
+  #chatview header .tt { font-size:26px; display:flex; align-items:center; gap:8px; } #chatview header .vf { width:22px; height:22px; }
+  #msgs { flex:1; overflow-y:auto; padding:18px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:78%; padding:12px 18px; border-radius:22px; background:var(--card2); align-self:flex-start; font-size:23px; word-break:break-word; }
+  .msg.me { background:#3b7fc4; align-self:flex-end; }
+  #sendbar { display:flex; gap:10px; padding:12px 14px 26px; background:#2a323d; }
+  #sendbar input { flex:1; border:0; outline:0; border-radius:30px; background:var(--search); color:#fff; padding:16px 22px; font-size:22px; font-family:inherit; }
+  #sendbar button { border:0; border-radius:50%; width:60px; height:60px; background:var(--accent); color:#0f2236; display:flex; align-items:center; justify-content:center; }
+  #sendbar svg { width:30px; height:30px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-verified" viewBox="0 0 24 24"><path d="M12 1.6l2.6 1.6 3-.2 1.4 2.7 2.6 1.5-.2 3 1.6 2.5-1.6 2.5.2 3-2.6 1.5-1.4 2.7-3-.2L12 22.4l-2.6-1.6-3 .2-1.4-2.7-2.6-1.5.2-3L1 11.2l1.6-2.5-.2-3 2.6-1.5 1.4-2.7 3 .2z" transform="translate(0 .4)"/><path d="M8.2 12.2l2.6 2.6 5-5.2" fill="none" stroke="#252d37" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.1 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="19" r="2.1"/></symbol>
+    <symbol id="i-story" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2.6"/><path d="M10 8l6 4-6 4z"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M9 3L7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 14.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-2.2a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z"/></symbol>
+    <symbol id="i-newchat" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 5.9 2 10.8c0 2.4 1.1 4.6 2.9 6.2L4 21.5l4.6-2.2c1 .3 2.2.4 3.4.4 5.5 0 10-3.9 10-8.8S17.500 2 12 2z"/><path d="M12 6.800v7.200M8.400 10.400h7.200" stroke="#0f2236" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chats" viewBox="0 0 24 24"><path d="M9 3C4.600 3 1.500 6 1.500 9.600c0 1.600.7 3.100 1.900 4.200l-.6 3.100 3.300-1.600c.9.300 1.900.4 2.900.4 4.400 0 7.500-3 7.500-6.600S13.400 3 9 3z"/><path d="M17 8.500c3.300.4 5.500 2.800 5.500 5.700 0 1.500-.6 2.800-1.700 3.800l.5 2.700-2.800-1.300c-.7.200-1.400.3-2.200.3-2.400 0-4.500-1-5.600-2.700 5.600-.2 6.600-5 6.300-8.500z" opacity=".7"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.400 13a7.500 7.500 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.700 7.700 0 0 0-1.700-1L15 3.200h-4l-.4 2.700c-.6.200-1.200.6-1.700 1l-2.500-1-2 3.500L6.600 11a7.500 7.500 0 0 0 0 2l-2.100 1.600 2 3.500 2.500-1c.5.400 1.100.8 1.700 1l.4 2.700h4l.4-2.700c.6-.2 1.200-.6 1.700-1l2.500 1 2-3.500zM12.500 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></symbol>
+    <symbol id="i-gear-o" viewBox="0 0 24 24"><path d="M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm0 5.500a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM19.400 13a7.500 7.500 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.700 7.700 0 0 0-1.700-1L15 3.200h-4l-.4 2.700c-.6.200-1.200.6-1.700 1l-2.500-1-2 3.500L6.600 11a7.500 7.500 0 0 0 0 2l-2.100 1.600 2 3.500 2.500-1c.5.400 1.100.8 1.700 1l.4 2.700h4l.4-2.700c.6-.2 1.200-.6 1.700-1l2.500 1 2-3.500zm-2.300 1.700l-.2.600 1.200.9-.8 1.400-1.500-.6-.5.400c-.4.300-.9.600-1.400.8l-.6.200-.2 1.600h-1.600l-.2-1.600-.6-.2a6 6 0 0 1-1.400-.8l-.5-.4-1.500.6-.8-1.400 1.200-.9-.2-.6a6 6 0 0 1 0-1.700l.2-.6-1.200-.9.800-1.400 1.500.6.5-.4c.4-.3.900-.6 1.400-.8l.6-.2.200-1.600h1.600l.2 1.600.6.200c.5.200 1 .5 1.400.8l.5.400 1.500-.6.800 1.400-1.200.9.200.6a6 6 0 0 1 0 1.700z" fill-rule="evenodd"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M3 17.300V21h3.700L17.800 9.900l-3.700-3.700zM20.700 7a1 1 0 0 0 0-1.400l-2.300-2.300a1 1 0 0 0-1.400 0l-1.800 1.800 3.700 3.700z"/></symbol>
+    <symbol id="i-camplus" viewBox="0 0 24 24"><path d="M9 3L7.200 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4h-3v-3h-3V8h-.2L15 3zm3 14a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/><path d="M19 2v3m-1.500-1.500h3" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm2 2v3h3V5zm9-2h7v7h-7zm2 2v3h3V5zM3 14h7v7H3zm2 2v3h3v-3zm9-2h3v3h-3zm4 0h3v3h-3zm-4 4h3v3h-3zm4 0h3v3h-3z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M12 5C7 5 2.700 8.100 1 12c1.700 3.900 6 7 11 7s9.300-3.100 11-7c-1.700-3.900-6-7-11-7zm0 11.500a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9zm0-7.200a2.700 2.700 0 1 0 0 5.400 2.700 2.700 0 0 0 0-5.400z"/></symbol>
+    <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9z" fill="#3d96e6"/><path d="M12 7.500l1.200 2.300 2.300 1.200-2.300 1.200L12 14.500l-1.200-2.300L8.500 11l2.300-1.200z" fill="#fff"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21.500 3.200L2.700 10.500c-1 .4-1 1.100-.2 1.300l4.700 1.500 1.800 5.500c.2.600.4.800.9.800.5 0 .7-.2 1-.5l2.300-2.200 4.800 3.600c.9.500 1.500.2 1.700-.8l3.100-14.800c.3-1.300-.5-1.900-1.400-1.500l-.1.300z" transform="translate(0 0)"/><path d="M8.500 13.500l9.300-5.800c.4-.3.800-.1.500.2l-7.700 7-.3 3.300z" fill="#4a9be8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 22a2.500 2.500 0 0 0 2.500-2.500h-5A2.500 2.500 0 0 0 12 22zm7-6V11c0-3.100-1.600-5.600-4.500-6.300V4a2.500 2.500 0 0 0-5 0v.7C6.600 5.400 5 7.900 5 11v5l-2 2v1h18v-1z"/></symbol>
+    <symbol id="i-data" viewBox="0 0 24 24"><path d="M11 2.100V13H2.100A10 10 0 0 1 11 2.100zM13 2.100A10 10 0 0 1 21.900 11H13zM2.100 15H11v6.900A10 10 0 0 1 2.100 15zM13 15h8.900A10 10 0 0 1 13 21.900z" transform="scale(.95) translate(.6 .6)"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><path d="M20 18a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2H0v2h24v-2z"/></symbol>
+    <symbol id="i-batt" viewBox="0 0 24 24"><path d="M17 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3h2v-4h-2V7a2 2 0 0 0-2-2zm0 12H3V7h14z"/><rect x="4.500" y="8.500" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.900 6h-3a15.500 15.500 0 0 0-1.400-3.600A8 8 0 0 1 18.900 8zM12 4c.8 1.200 1.500 2.500 1.900 4h-3.800c.4-1.500 1.100-2.800 1.900-4zM4.300 14a8.200 8.200 0 0 1 0-4h3.400a16.500 16.500 0 0 0 0 4zm.8 2h3a15.500 15.500 0 0 0 1.400 3.600A8 8 0 0 1 5.100 16zM8.100 8h-3a8 8 0 0 1 4.400-3.600A15.500 15.500 0 0 0 8.100 8zM12 20c-.8-1.200-1.500-2.500-1.900-4h3.800c-.4 1.500-1.100 2.800-1.900 4zm2.300-6H9.700a14.700 14.700 0 0 1 0-4h4.600a14.700 14.700 0 0 1 0 4zm.2 5.600c.6-1.100 1.100-2.300 1.400-3.600h3a8 8 0 0 1-4.400 3.600zm1.800-5.600a16.500 16.500 0 0 0 0-4h3.400a8.200 8.200 0 0 1 0 4z"/></symbol>
+    <symbol id="i-shop" viewBox="0 0 24 24"><path d="M3 3h18l1 6a3 3 0 0 1-5.500 1.500 3 3 0 0 1-5 0 3 3 0 0 1-5 0A3 3 0 0 1 2 9zm1 9.500V21h16v-8.500a5 5 0 0 1-1 .1V19h-4v-4h-6v4H5v-6.400a5 5 0 0 1-1-.1z"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M20 7h-2.200c.1-.3.200-.6.200-1a3 3 0 0 0-3-3c-1.200 0-2.200.7-3 1.800C11.200 3.700 10.200 3 9 3a3 3 0 0 0-3 3c0 .4.100.7.200 1H4a2 2 0 0 0-2 2v2h20V9a2 2 0 0 0-2-2zM9 5a1 1 0 0 1 1 1v1H8.700A1 1 0 0 1 9 5zm6 0a1 1 0 0 1 .3 2H14V6a1 1 0 0 1 1-1zM3 13v7a2 2 0 0 0 2 2h6v-9zm10 0v9h6a2 2 0 0 0 2-2v-7z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+
+  <!-- гирлянда -->
+  <div class="lights" id="lights"></div>
+
+  <!-- ЧАТЫ -->
+  <section class="screen active" id="s-chats">
+    <div class="head">
+      <h1>HunterGram <svg><use href="#i-star"/></svg></h1>
+      <div class="acts"><svg><use href="#i-story"/></svg><svg style="width:34px"><use href="#i-dots"/></svg></div>
+    </div>
+    <label class="search"><svg><use href="#i-search"/></svg><input id="q" placeholder="Поиск чатов" autocomplete="off"></label>
+    <div id="chatlist"></div>
+  </section>
+
+  <!-- ПРОФИЛЬ -->
+  <section class="screen" id="s-profile">
+    <button class="round-btn" style="left:20px"><svg><use href="#i-qr"/></svg></button>
+    <button class="round-btn" style="right:20px"><svg><use href="#i-dots"/></svg></button>
+    <div class="banner"><span>Баннер профиля</span></div>
+    <div class="who">
+      <div class="av"></div>
+      <div><div class="nm">. <svg><use href="#i-star"/></svg></div><div class="st">в сети</div></div>
+      <div class="qr">2</div>
+    </div>
+    <div class="acts3">
+      <button><svg><use href="#i-camplus"/></svg>Выбрать фото</button>
+      <button><svg><use href="#i-pen"/></svg>Изменить</button>
+      <button><svg><use href="#i-gear"/></svg>Настройки</button>
+    </div>
+    <div class="bal">Балансы: <svg><use href="#i-gem"/></svg> 10 <svg style="color:#f5b733"><use href="#i-star"/></svg> 1K ›</div>
+    <div class="box">
+      <div class="ph">+1 (667) 814-0489</div><div class="lb">Телефон</div>
+      <div class="pv"><svg><use href="#i-eye"/></svg>Просмотры профиля<span class="n">0</span></div>
+    </div>
+    <div class="seg"><div class="on">Публикации</div><div>Архив публикаций</div></div>
+    <div class="empty"><h3>Публикаций пока нет…</h3><p>Публикуйте фотографии и видео в своём профиле</p></div>
+    <button class="addbtn"><svg><use href="#i-cam"/></svg>Добавить</button>
+  </section>
+
+  <!-- НАСТРОЙКИ -->
+  <section class="screen" id="s-settings">
+    <div class="set-head">
+      <button class="round-btn rb" style="left:4px"><svg><use href="#i-qr"/></svg></button>
+      Настройки
+      <button class="round-btn rb" style="right:4px;width:130px;border-radius:40px;gap:22px"><svg><use href="#i-search"/></svg><svg style="width:26px"><use href="#i-dots"/></svg></button>
+    </div>
+    <div class="group">
+      <div class="item"><div class="ic"><svg><use href="#i-lock"/></svg></div><div><div class="t">Конфиденциальность</div><div class="s">Время захода, устройства, ключи доступа</div></div></div>
+      <div class="item"><div class="ic"><svg><use href="#i-bell"/></svg></div><div><div class="t">Уведомления</div><div class="s">Звуки, звонки, счётчик сообщений</div></div></div>
+      <div class="item"><div class="ic"><svg><use href="#i-data"/></svg></div><div><div class="t">Данные и память</div><div class="s">Настройки загрузки медиафайлов</div></div></div>
+      <div class="item"><div class="ic"><svg><use href="#i-folder"/></svg></div><div><div class="t">Папки с чатами</div><div class="s">Сортировка чатов по папкам</div></div></div>
+      <div class="item"><div class="ic"><svg><use href="#i-laptop"/></svg></div><div><div class="t">Устройства</div><div class="s">Управление активными сеансами</div></div></div>
+      <div class="item"><div class="ic"><svg><use href="#i-batt"/></svg></div><div><div class="t">Энергосбережение</div><div class="s">Экономия энергии при низком заряде</div></div></div>
+      <div class="item"><div class="ic"><svg><use href="#i-globe"/></svg></div><div><div class="t">Язык</div><div class="s">Русский</div></div></div>
+    </div>
+    <div class="group"><div class="item"><div class="ic bare"><svg><use href="#i-gem"/></svg></div><div class="t">Деньги</div></div></div>
+    <div class="group">
+      <div class="item"><div class="ic"><svg><use href="#i-star"/></svg></div><div class="t">HunterGram Premium</div></div>
+      <div class="item"><div class="ic"><svg><use href="#i-star"/></svg></div><div class="t">Звёзды HunterGram</div></div>
+      <div class="item"><div class="ic"><svg><use href="#i-shop"/></svg></div><div class="t">HunterGram для бизнеса</div></div>
+      <div class="item"><div class="ic"><svg><use href="#i-gift"/></svg></div><div class="t">Отправить подарок</div></div>
+    </div>
+    <div class="ver">HunterGram для Android v11.0.24 (6122)<br>universal arm64-v8a</div>
+  </section>
+
+  <button class="fab-cam" id="fabcam"><svg><use href="#i-cam"/></svg></button>
+  <button class="fab" id="fab"><svg><use href="#i-newchat"/></svg></button>
+
+  <nav>
+    <button class="on" data-tab="chats"><svg><use href="#i-chats"/></svg>Чаты<span class="nb" id="nbadge">1</span></button>
+    <button data-tab="settings"><svg><use href="#i-gear-o"/></svg>Настройки</button>
+    <button data-tab="profile"><div class="pa"></div>Профиль</button>
+  </nav>
+  <div class="home"></div>
+
+  <!-- переписка -->
+  <div id="chatview">
+    <header>
+      <button class="b" id="back">‹</button>
+      <div class="ava" id="cv-ava"></div>
+      <div class="tt"><span id="cv-title"></span><svg class="vf"><use href="#i-verified"/></svg></div>
+    </header>
+    <div id="msgs"></div>
+    <form id="sendbar"><input id="msgin" placeholder="Сообщение" autocomplete="off"><button><svg><use href="#i-send"/></svg></button></form>
+  </div>
+</div>
+
+<script>
+  // Это прототип: сообщения, звёзды и подарки здесь тестовые.
+  const chats = [
+    {title:"HG Chat", cls:"", last:"кобачков печатает", typing:true, time:"вс", unread:106, msgs:[["Привет всем!",0],["Как дела?",0]]},
+    {title:"HunterGram", cls:"cat", last:"Фотография", photo:true, time:"вс", unread:0, msgs:[["Фотография",0]]},
+    {title:"HunterGram", cls:"tg", last:"👋 Welcome to HunterGram!  A new si…", time:"сб", unread:0, msgs:[["👋 Welcome to HunterGram! A new simple messenger.",0]]},
+  ];
+  const $ = s => document.querySelector(s);
+
+  // гирлянда
+  (function(){
+    const cols = ["#e8b94a","#e0607e","#5bd08a","#5b8ee0","#e8b94a","#e0607e","#5bd08a","#5b8ee0","#e8b94a","#e0607e","#5bd08a","#5b8ee0"];
+    let c = "", W = 480, n = cols.length;
+    let path = `M0,10 Q${W/2},22 ${W},10`;
+    cols.forEach((col,i) => { const x = (i+.5)*W/n; const y = 10 + 12*Math.sin(Math.PI*x/W)*0.9 + (i%2?4:0);
+      c += `<circle cx="${x}" cy="${y+4}" r="4.500" fill="${col}"/>`; });
+    $("#lights").innerHTML = `<svg viewBox="0 0 ${W} 36" preserveAspectRatio="none"><path d="${path}" stroke="#3b4652" fill="none" stroke-width="1.500"/>${c}</svg>`;
+  })();
+
+  function avaHTML(c){
+    if (c.cls === "tg") return `<div class="ava tg"><svg viewBox="0 0 24 24"><use href="#i-plane"/></svg></div>`;
+    if (c.cls === "cat") return `<div class="ava cat"></div>`;
+    return `<div class="ava">${c.title.slice(0,2).toUpperCase()}</div>`;
+  }
+  function render(f=""){
+    const el = $("#chatlist"); el.innerHTML = "";
+    chats.filter(c => c.title.toLowerCase().includes(f.toLowerCase())).forEach(c => {
+      const d = document.createElement("div"); d.className = "chat";
+      d.innerHTML = avaHTML(c) + `
+        <div class="body">
+          <div class="title"><span></span><svg class="vf"><use href="#i-verified"/></svg></div>
+          <div class="last ${c.typing||c.photo?'blue':''} ${c.photo?'photo':''}"></div>
+        </div>
+        <div class="meta"><div class="t ${c.unread?'blue':''}"></div>${c.unread?`<div class="badge">${c.unread}</div>`:''}</div>`;
+      d.querySelector(".title span").textContent = c.title;
+      d.querySelector(".last").textContent = (c.typing ? "••• " : "") + c.last;
+      d.querySelector(".t").textContent = c.time;
+      d.onclick = () => openChat(c);
+      el.appendChild(d);
+    });
+  }
+  render();
+  $("#q").oninput = e => render(e.target.value);
+
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    $("#s-" + b.dataset.tab).classList.add("active");
+    const onChats = b.dataset.tab === "chats";
+    $("#fab").style.display = $("#fabcam").style.display = onChats ? "" : "none";
+    $("#s-" + b.dataset.tab).scrollTop = 0;
+  });
+
+  let cur = null;
+  function openChat(c){
+    cur = c; c.unread = 0; c.typing = false; render($("#q").value);
+    $("#cv-title").textContent = c.title; $("#cv-ava").outerHTML = avaHTML(c).replace('class="ava','id="cv-ava" class="ava');
+    draw(); $("#chatview").classList.add("open");
+  }
+  function draw(){
+    const m = $("#msgs"); m.innerHTML = "";
+    cur.msgs.forEach(([t,me]) => { const d = document.createElement("div"); d.className = "msg" + (me ? " me" : ""); d.textContent = t; m.appendChild(d); });
+    m.scrollTop = 1e9;
+  }
+  $("#back").onclick = () => $("#chatview").classList.remove("open");
+  $("#sendbar").onsubmit = e => {
+    e.preventDefault(); const v = $("#msgin").value.trim(); if (!v) return;
+    cur.msgs.push([v,1]); cur.last = v; cur.photo = false; cur.time = "сейчас";
+    $("#msgin").value = ""; draw(); render($("#q").value);
+  };
+  $("#fab").onclick = () => { const n = prompt("Название нового чата:"); if (n) { chats.unshift({title:n,last:"Нет сообщений",time:"сейчас",unread:0,msgs:[]}); render(); } };
+</script>
+</body>
+</html>
